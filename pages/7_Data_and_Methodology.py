@@ -5,45 +5,39 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from src.ui import render_footer, render_hero, render_kpi_card, setup_page
+from src.ui import render_footer, render_kpi_strip, render_page_header, setup_page
 
-data, ctx = setup_page("Data & Methodology", page_icon="📊")
+data, ctx = setup_page("Data & Methodology")
 
-render_hero(
-    title="Data Coverage, Cleaning Audit & Methodology",
-    subtitle=(
-        "Full transparency into dataset schemas, pandas cleaning steps, analytical models, "
-        "assumptions, and estimation boundaries."
-    ),
-    badge="Page 7 • Reproducibility & Audit",
+render_page_header(
+    title="Data and methodology",
+    subtitle="Dataset coverage, cleaning steps, models, assumptions, and limitations.",
 )
 
 st.warning(
-    "**Important Notice on Estimates & Sample Data:** All bundled datasets are **synthetic sample data** "
+    "**Estimates and sample data:** All bundled datasets are **synthetic sample data** "
     "generated reproducibly via `scripts/generate_data.py` (seed = 42). All budgets, hotel scores, "
     "sentiment figures, and demand/revenue forecasts are **estimates** whose real-world accuracy "
     "depends on underlying data quality and modeling assumptions."
 )
 
-# High-level coverage KPIs
+# Coverage summary
 total_raw = sum(r["raw_rows"] for r in data.quality_report)
 total_clean = sum(r["clean_rows"] for r in data.quality_report)
 total_missing_fixed = sum(r["missing_before"] - r["missing_after"] for r in data.quality_report)
 total_dups_removed = sum(r["duplicates_removed"] for r in data.quality_report)
 
-k1, k2, k3, k4 = st.columns(4)
-with k1:
-    render_kpi_card("Destinations Covered", str(len(data.destinations)), ", ".join(data.destinations))
-with k2:
-    render_kpi_card("Total Clean Records", f"{total_clean:,}", f"From {total_raw:,} raw rows")
-with k3:
-    render_kpi_card("Missing Cells Resolved", f"{total_missing_fixed:,}", "Interpolated / imputed", accent=True)
-with k4:
-    render_kpi_card("Duplicates Removed", f"{total_dups_removed:,}", "Exact key deduplication")
+render_kpi_strip(
+    [
+        {"label": "Destinations covered", "value": str(len(data.destinations)), "sub": ", ".join(data.destinations)},
+        {"label": "Total clean records", "value": f"{total_clean:,}", "sub": f"From {total_raw:,} raw rows"},
+        {"label": "Missing cells resolved", "value": f"{total_missing_fixed:,}", "sub": "Interpolated or imputed"},
+        {"label": "Duplicates removed", "value": f"{total_dups_removed:,}", "sub": "Exact key deduplication"},
+    ]
+)
 
-st.markdown("<div style='height: 0.8rem;'></div>", unsafe_allow_html=True)
 
-st.subheader("🧹 Automated Data-Quality Audit (`src/data_prep.py`)")
+st.subheader("Data-quality audit (`src/data_prep.py`)")
 audit_df = pd.DataFrame(data.quality_report).rename(
     columns={
         "dataset": "Dataset",
@@ -59,14 +53,14 @@ audit_df = pd.DataFrame(data.quality_report).rename(
 )
 st.dataframe(audit_df, use_container_width=True, hide_index=True)
 
-st.subheader("📐 Analytical Models & Formulas")
+st.subheader("Models and formulas")
 m_col1, m_col2 = st.columns(2)
 
 with m_col1:
     st.markdown(
         """
-        <div class="tw-card">
-            <h4>1. Seasonality & Budget Estimation</h4>
+        <div class="tw-block">
+            <h4>Seasonality and budget estimation</h4>
             <ul>
                 <li><strong>Seasonal Index:</strong> Monthly destination mean ÷ overall destination mean.
                     Classified as <em>Peak (&ge; 1.12)</em>, <em>Shoulder (0.88–1.12)</em>, or <em>Off-Peak (&le; 0.88)</em>.</li>
@@ -75,8 +69,8 @@ with m_col1:
                 <li><strong>Room Count:</strong> Double-occupancy assumption: <code>ceil(travelers / 2)</code>.</li>
             </ul>
         </div>
-        <div class="tw-card">
-            <h4>2. Hotel Value Score (0–100)</h4>
+        <div class="tw-block">
+            <h4>Hotel value score (0–100)</h4>
             <ul>
                 <li>Min-max normalization within the filtered destination pool across 5 criteria:
                     Guest Rating (+), Nightly Price (&minus;), Distance to Center (&minus;),
@@ -91,8 +85,8 @@ with m_col1:
 with m_col2:
     st.markdown(
         """
-        <div class="tw-card">
-            <h4>3. NLP Review Sentiment & Topics</h4>
+        <div class="tw-block">
+            <h4>Review sentiment and topics</h4>
             <ul>
                 <li><strong>VADER Sentiment:</strong> Rule-based lexicon scorer producing compound polarity
                     in <code>[-1, +1]</code>, mapped to 0–100 and Positive / Neutral / Negative classes.</li>
@@ -100,8 +94,8 @@ with m_col2:
                     Staff, Food, Price, Amenities, Comfort) with <strong>TF-IDF + NMF</strong> latent themes.</li>
             </ul>
         </div>
-        <div class="tw-card">
-            <h4>4. Demand Forecasting & Revenue Scenarios</h4>
+        <div class="tw-block">
+            <h4>Demand forecasting and revenue scenarios</h4>
             <ul>
                 <li><strong>Models:</strong> <code>statsmodels</code> Holt-Winters Exponential Smoothing
                     (12-month seasonal period) with fallback to Trend + Fourier Harmonics Linear Regression.</li>
@@ -114,12 +108,12 @@ with m_col2:
         unsafe_allow_html=True,
     )
 
-st.subheader("📌 Key Assumptions & Limitations")
+st.subheader("Assumptions and limitations")
 for idx, assumption in enumerate(data.assumptions, start=1):
     st.markdown(f"{idx}. {assumption}")
 
 st.info(
-    "**Extending with Real Data:** Drop real CSVs (e.g., from Kaggle, data.gov.in, or UN Tourism) "
+    "**Extending with real data:** Drop real CSVs (e.g., from Kaggle, data.gov.in, or UN Tourism) "
     "into `data/` matching the column contracts in `data/data_dictionary.md`. Adding a new destination "
     "only requires appending rows — no Python code changes are needed."
 )
