@@ -1,0 +1,20 @@
+[
+  "tests/test_pages.py::test_empty_filter_safety_hotel_page",
+  "tests/test_pages.py::test_empty_filter_safety_trends_page",
+  "tests/test_pages.py::test_page_renders_without_errors[C:\\\\Users\\\\ATHARVA RAUT\\\\.gemini\\\\antigravity\\\\scratch\\\\travelwise\\\\app.py]",
+  "tests/test_pages.py::test_page_renders_without_errors[C:\\\\Users\\\\ATHARVA RAUT\\\\.gemini\\\\antigravity\\\\scratch\\\\travelwise\\\\pages\\\\2_\\U0001f4c8_Tourism_Trends.py]",
+  "tests/test_pages.py::test_page_renders_without_errors[C:\\\\Users\\\\ATHARVA RAUT\\\\.gemini\\\\antigravity\\\\scratch\\\\travelwise\\\\pages\\\\3_\\U0001f4b0_Trip_Budget_Planner.py]",
+  "tests/test_pages.py::test_page_renders_without_errors[C:\\\\Users\\\\ATHARVA RAUT\\\\.gemini\\\\antigravity\\\\scratch\\\\travelwise\\\\pages\\\\4_\\U0001f3e8_Hotel_Value_Analyzer.py]",
+  "tests/test_pages.py::test_page_renders_without_errors[C:\\\\Users\\\\ATHARVA RAUT\\\\.gemini\\\\antigravity\\\\scratch\\\\travelwise\\\\pages\\\\5_\\U0001f4ac_Review_Sentiment.py]",
+  "tests/test_pages.py::test_page_renders_without_errors[C:\\\\Users\\\\ATHARVA RAUT\\\\.gemini\\\\antigravity\\\\scratch\\\\travelwise\\\\pages\\\\7_\\U0001f4ca_Data_and_Methodology.py]",
+  "tests/test_pages.py::test_page_renders_without_errors[app.py]",
+  "tests/test_pages.py::test_page_renders_without_errors[page_path5]",
+  "tests/test_pages.py::test_sentiment_single_hotel_and_forecast_variants",
+  "tests/test_pages.py::test_sidebar_currency_and_destination_flow",
+  "tests/test_travelwise.py::test_budget_calculation_and_seasonality",
+  "tests/test_travelwise.py::test_currency_conversion",
+  "tests/test_travelwise.py::test_data_loading_and_cleaning",
+  "tests/test_travelwise.py::test_demand_forecast_and_revenue_scenarios",
+  "tests/test_travelwise.py::test_hotel_filtering_and_value_score",
+  "tests/test_travelwise.py::test_sentiment_scoring_and_topics"
+]
