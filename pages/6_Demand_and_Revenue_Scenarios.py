@@ -7,39 +7,38 @@ import streamlit as st
 from src.charts import chart_demand_forecast, chart_revenue_sensitivity
 from src.data_prep import convert_currency, currency_symbol, format_currency
 from src.forecasting import run_demand_forecast, simulate_revenue_scenarios
-from src.ui import render_footer, render_hero, render_kpi_card, setup_page
+from src.ui import render_footer, render_kpi_strip, render_page_header, setup_page
 
-data, ctx = setup_page("Demand & Revenue Scenarios", page_icon="🔮")
+data, ctx = setup_page("Demand & Revenue Scenarios")
 
 dest = ctx["destination"]
 currency = ctx["currency"]
 sym = currency_symbol(currency)
 
-render_hero(
-    title="Demand Forecasting & Revenue Scenarios",
+render_page_header(
+    title="Demand forecast and revenue scenarios",
     subtitle=(
-        f"Time-series seasonal demand forecasts, holdout backtesting, and price-elasticity "
-        f"revenue what-if scenarios for <strong>{dest}</strong>."
+        f"Seasonal demand forecast with a holdout backtest, and price-elasticity "
+        f"revenue scenarios for <strong>{dest}</strong>."
     ),
-    badge="Page 6 • Forecasting & Market Simulation",
 )
 
 # Forecasting Controls
 fc_col1, fc_col2, fc_col3 = st.columns(3)
 with fc_col1:
     target_choice = st.selectbox(
-        "Forecast Target Metric",
+        "Forecast target",
         options=["Room Demand (Room-Nights)", "Total Visitors"],
         help="Switch between accommodation room-nights and total monthly visitors.",
     )
 with fc_col2:
     model_choice = st.selectbox(
-        "Seasonal Model",
+        "Seasonal model",
         options=["Holt-Winters", "Seasonal Regression"],
         help="Holt-Winters Exponential Smoothing or Trend + Fourier Harmonics Regression.",
     )
 with fc_col3:
-    horizon = st.slider("Forecast Horizon (Months)", min_value=6, max_value=24, value=12, step=3)
+    horizon = st.slider("Forecast horizon (months)", min_value=6, max_value=24, value=12, step=3)
 
 with st.spinner("Fitting seasonal time-series model and running 12-month backtest..."):
     if target_choice == "Room Demand (Room-Nights)":
@@ -61,21 +60,19 @@ with st.spinner("Fitting seasonal time-series model and running 12-month backtes
         )
         y_axis_label = "Monthly Visitors"
 
-st.caption(f"Active Model: **{fc_res.model_used}** • Evaluated on trailing 12-month holdout backtest.")
+st.caption(f"Active model: **{fc_res.model_used}**. Evaluated on a trailing 12-month holdout backtest.")
 
-# Backtest Accuracy KPIs
-m1, m2, m3, m4 = st.columns(4)
-with m1:
-    render_kpi_card("Backtest MAE", f"{fc_res.mae:,.0f}", "Mean Absolute Error")
-with m2:
-    render_kpi_card("Backtest RMSE", f"{fc_res.rmse:,.0f}", "Root Mean Squared Error")
-with m3:
-    render_kpi_card("Backtest MAPE", f"{fc_res.mape:.2f}%", "Mean Absolute % Error", accent=True)
-with m4:
-    avg_fc = fc_res.forecast_df["forecast"].mean()
-    render_kpi_card(f"Avg {horizon}M Forecast", f"{avg_fc:,.0f}", y_axis_label)
+# Backtest accuracy
+avg_fc = fc_res.forecast_df["forecast"].mean()
+render_kpi_strip(
+    [
+        {"label": "Backtest MAE", "value": f"{fc_res.mae:,.0f}", "sub": "Mean absolute error"},
+        {"label": "Backtest RMSE", "value": f"{fc_res.rmse:,.0f}", "sub": "Root mean squared error"},
+        {"label": "Backtest MAPE", "value": f"{fc_res.mape:.2f}%", "sub": "Mean absolute percentage error", "featured": True},
+        {"label": f"Average {horizon}-month forecast", "value": f"{avg_fc:,.0f}", "sub": y_axis_label},
+    ]
+)
 
-st.markdown("<div style='height: 0.7rem;'></div>", unsafe_allow_html=True)
 
 st.plotly_chart(
     chart_demand_forecast(
@@ -86,9 +83,10 @@ st.plotly_chart(
         y_label=y_axis_label,
     ),
     use_container_width=True,
+    theme=None,
 )
 
-with st.expander("📋 View Forecast Table & 95% Confidence Intervals"):
+with st.expander("Forecast table with 95% confidence intervals"):
     fc_table = fc_res.forecast_df.copy()
     fc_table["month"] = fc_table["month"].dt.strftime("%Y-%m")
     fc_table = fc_table.rename(
@@ -101,23 +99,22 @@ with st.expander("📋 View Forecast Table & 95% Confidence Intervals"):
     )
     st.dataframe(fc_table, use_container_width=True, hide_index=True)
 
-st.markdown("---")
-st.subheader("💼 Revenue Scenario Simulator (Estimated)")
+st.subheader("Revenue scenarios (estimated)")
 st.caption(
-    "Model relationship: `Estimated Revenue = Effective Demand × Adjusted Room Price`, "
+    "Model: `Estimated Revenue = Effective Demand × Adjusted Room Price`, "
     "where `Effective Demand = min(Base Demand × (1 + ΔPrice)^Elasticity, Capacity × Occupancy Cap)`."
 )
 
 s1, s2, s3, s4 = st.columns(4)
 with s1:
     scen_season = st.selectbox(
-        "Target Season",
+        "Target season",
         options=["Peak", "Shoulder", "Off-Peak", "All Seasons"],
         index=0,
     )
 with s2:
     price_change = st.slider(
-        "Room Price Change (%)",
+        "Room price change (%)",
         min_value=-25,
         max_value=40,
         value=5,
@@ -125,7 +122,7 @@ with s2:
     )
 with s3:
     elasticity = st.slider(
-        "Price Elasticity",
+        "Price elasticity",
         min_value=-1.5,
         max_value=-0.1,
         value=-0.6,
@@ -134,7 +131,7 @@ with s3:
     )
 with s4:
     occ_cap = st.slider(
-        "Max Occupancy Cap (%)",
+        "Max occupancy cap (%)",
         min_value=60,
         max_value=98,
         value=90,
@@ -156,25 +153,27 @@ if scenario_df.empty:
     st.stop()
 
 # Scenario Cards (Pessimistic / Base / Optimistic)
-sc_cols = st.columns(3)
-for idx, (_, row) in enumerate(scenario_df.iterrows()):
-    with sc_cols[idx]:
-        render_kpi_card(
-            label=f"{row['Scenario']} Scenario",
-            value=format_currency(row["Estimated Monthly Revenue (INR)"], currency),
-            subtext=(
-                f"ADR: {format_currency(row['Avg Room Price (INR)'], currency)} • "
-                f"Occ: {row['Projected Occupancy (%)']:.1f}% • "
-                f"vs Base: {row['vs Current Baseline (%)']:+.1f}%"
+render_kpi_strip(
+    [
+        {
+            "label": f"{row['Scenario']} scenario",
+            "value": format_currency(row["Estimated Monthly Revenue (INR)"], currency),
+            "sub": (
+                f"Avg room price {format_currency(row['Avg Room Price (INR)'], currency)}, "
+                f"occupancy {row['Projected Occupancy (%)']:.1f}%, "
+                f"{row['vs Current Baseline (%)']:+.1f}% vs baseline"
             ),
-            accent=("Base" in str(row["Scenario"])),
-        )
+            "featured": "Base" in str(row["Scenario"]),
+        }
+        for _, row in scenario_df.iterrows()
+    ]
+)
 
-st.markdown("<div style='height: 0.7rem;'></div>", unsafe_allow_html=True)
 
 st.plotly_chart(
     chart_revenue_sensitivity(sensitivity_df, currency),
     use_container_width=True,
+    theme=None,
 )
 
 # Clean formatted scenario table

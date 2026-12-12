@@ -10,68 +10,85 @@ import plotly.io as pio
 
 from src.data_prep import convert_currency, currency_symbol
 
-# TravelWise Color Palette
-TEAL_PRIMARY = "#0D7377"
-TEAL_DARK = "#084C4F"
-TEAL_LIGHT = "#14B8A6"
-SUNSET_ORANGE = "#FF6B35"
-AMBER_GOLD = "#F59E0B"
-SLATE_TEXT = "#1E293B"
-MUTED_TEXT = "#64748B"
-GRID_COLOR = "#E2E8F0"
-POSITIVE_GREEN = "#10B981"
-NEGATIVE_RED = "#EF4444"
+# TravelWise colour system.
+# Series colours were validated for lightness, chroma, and colour-blind
+# separation against a white surface. Brass marks the user's own selection
+# (selected destination, forecast); the rest of the interface stays neutral.
+TEAL_PRIMARY = "#0086A0"
+BRASS = "#BF7A0E"
+BLUE = "#3D6FD1"
+ROSE = "#C2467A"
+GREEN = "#4C9A2A"
+VIOLET = "#7B5CC4"
 
-PALETTE = [
-    TEAL_PRIMARY,
-    SUNSET_ORANGE,
-    "#2563EB",
-    AMBER_GOLD,
-    "#8B5CF6",
-    TEAL_LIGHT,
-    "#EC4899",
-    "#059669",
-]
+INK = "#14262B"
+MUTED_TEXT = "#566669"
+GRID_COLOR = "#DCE3E2"
+AXIS_COLOR = "#B9C5C4"
+
+POSITIVE_GREEN = "#3A8A55"
+NEUTRAL_GREY = "#A5AEB0"
+NEGATIVE_RED = "#C4473A"
+
+PALETTE = [TEAL_PRIMARY, BRASS, BLUE, ROSE, GREEN, VIOLET]
+
+# Single-hue ramp (light to dark) for magnitude.
+SEQUENTIAL = [[0.0, "#E4F0F3"], [0.5, "#4FA3B8"], [1.0, "#0B4656"]]
+
+FONT_FAMILY = "IBM Plex Sans, system-ui, -apple-system, Segoe UI, sans-serif"
 
 
 def register_plotly_theme() -> str:
-    """Register and activate a clean, cohesive Plotly template matching the app UI."""
+    """Register and activate a quiet Plotly template matching the app UI."""
     template = go.layout.Template(
         layout=go.Layout(
-            font=dict(family="Inter, sans-serif", color=SLATE_TEXT, size=13),
+            font=dict(family=FONT_FAMILY, color=INK, size=12),
             paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="#FFFFFF",
+            plot_bgcolor="rgba(0,0,0,0)",
             colorway=PALETTE,
             title=dict(
-                font=dict(size=15, color=SLATE_TEXT),
-                x=0.01,
+                font=dict(size=14, color=INK),
+                x=0.0,
                 xanchor="left",
                 y=0.96,
                 yanchor="top",
             ),
-            margin=dict(l=44, r=32, t=56, b=76),
+            margin=dict(l=44, r=24, t=56, b=76),
             hovermode="x unified",
+            hoverlabel=dict(
+                bgcolor="#FFFFFF",
+                bordercolor=AXIS_COLOR,
+                font=dict(family=FONT_FAMILY, color=INK, size=12),
+            ),
             legend=dict(
                 orientation="h",
                 yanchor="top",
-                y=-0.20,
-                xanchor="center",
-                x=0.5,
-                bgcolor="rgba(255,255,255,0.9)",
-                font=dict(size=12),
+                y=-0.18,
+                xanchor="left",
+                x=0.0,
+                bgcolor="rgba(0,0,0,0)",
+                font=dict(size=12, color=MUTED_TEXT),
             ),
             xaxis=dict(
-                showgrid=True,
-                gridcolor=GRID_COLOR,
-                linecolor=GRID_COLOR,
+                showgrid=False,
+                showline=True,
+                linecolor=AXIS_COLOR,
                 zeroline=False,
+                ticks="outside",
+                tickcolor=AXIS_COLOR,
+                tickfont=dict(color=MUTED_TEXT, size=12),
+                title=dict(font=dict(color=MUTED_TEXT, size=12)),
                 automargin=True,
             ),
             yaxis=dict(
                 showgrid=True,
                 gridcolor=GRID_COLOR,
-                linecolor=GRID_COLOR,
+                gridwidth=1,
+                showline=False,
                 zeroline=False,
+                ticks="",
+                tickfont=dict(color=MUTED_TEXT, size=12),
+                title=dict(font=dict(color=MUTED_TEXT, size=12)),
                 automargin=True,
             ),
         )
@@ -102,7 +119,7 @@ def chart_monthly_visitors(
         title=title,
         labels={"month": "Month", visitor_col: "Visitors", "destination": "Destination"},
     )
-    fig.update_traces(line=dict(width=2.4))
+    fig.update_traces(line=dict(width=2))
     single_series = df["destination"].nunique() <= 1
     fig.update_layout(showlegend=not single_series)
     return style_figure(fig, height=390)
@@ -136,7 +153,7 @@ def chart_seasonal_heatmap(df: pd.DataFrame, destination: str, visitor_col: str)
     fig = px.imshow(
         pivot,
         aspect="auto",
-        color_continuous_scale=[[0.0, "#E0F2F1"], [0.5, TEAL_LIGHT], [1.0, TEAL_DARK]],
+        color_continuous_scale=SEQUENTIAL,
         title=f"{destination}: Seasonal Visitor Heatmap (Month × Year)",
         labels=dict(x="Month", y="Year", color="Visitors"),
         text_auto=".2s",
@@ -155,10 +172,10 @@ def chart_budget_donut(breakdown_df: pd.DataFrame, currency: str) -> go.Figure:
                 labels=breakdown_df["Category"],
                 values=vals,
                 hole=0.55,
-                marker=dict(colors=[TEAL_PRIMARY, SUNSET_ORANGE, "#2563EB", AMBER_GOLD]),
+                marker=dict(colors=PALETTE[:4], line=dict(color="#F4F6F5", width=2)),
                 textposition="inside",
                 textinfo="percent",
-                insidetextfont=dict(color="#FFFFFF", size=12),
+                insidetextfont=dict(color="#FFFFFF", size=12, family=FONT_FAMILY),
                 hovertemplate=f"%{{label}}<br>{sym}%{{value:,.0f}} (%{{percent}})<extra></extra>",
             )
         ]
@@ -167,7 +184,7 @@ def chart_budget_donut(breakdown_df: pd.DataFrame, currency: str) -> go.Figure:
         title="Estimated Budget Share",
         hovermode="closest",
         margin=dict(l=20, r=20, t=56, b=72),
-        legend=dict(orientation="h", yanchor="top", y=-0.08, xanchor="center", x=0.5),
+        legend=dict(orientation="h", yanchor="top", y=-0.08, xanchor="left", x=0.0),
     )
     return style_figure(fig, height=390)
 
@@ -198,7 +215,7 @@ def chart_destination_cost_comparison(
     df = comp_df.copy()
     df["Total"] = df["Total Estimate (INR)"].apply(lambda v: convert_currency(v, currency))
     sym = currency_symbol(currency)
-    colors = [SUNSET_ORANGE if d == selected_dest else TEAL_PRIMARY for d in df["Destination"]]
+    colors = [BRASS if d == selected_dest else TEAL_PRIMARY for d in df["Destination"]]
     fig = go.Figure(
         data=[
             go.Bar(
@@ -212,7 +229,7 @@ def chart_destination_cost_comparison(
         ]
     )
     fig.update_layout(
-        title=f"Destination Total Cost Comparison ({currency}, Selected Highlighted)",
+        title=f"Destination total cost comparison ({currency}); selected destination highlighted",
         xaxis_title="Destination",
         yaxis_title=f"Estimated Total ({sym})",
         hovermode="closest",
@@ -239,8 +256,8 @@ def chart_hotel_scatter(hotels_df: pd.DataFrame, currency: str) -> go.Figure:
             "Price": ":.0f",
             "rating": ":.2f",
         },
-        color_continuous_scale=[[0.0, SUNSET_ORANGE], [0.5, AMBER_GOLD], [1.0, TEAL_PRIMARY]],
-        title=f"Price vs. Guest Rating (Bubble = Review Count, Color = Value Score)",
+        color_continuous_scale=SEQUENTIAL,
+        title="Price vs. guest rating (bubble size = review count, shade = value score)",
         labels={
             "Price": f"Nightly Price ({sym})",
             "rating": "Guest Rating (out of 5)",
@@ -271,16 +288,20 @@ def chart_hotel_radar(selected_hotels_df: pd.DataFrame) -> go.Figure:
                 theta=cats_closed,
                 fill="toself",
                 name=row["name"],
-                line=dict(color=PALETTE[idx % len(PALETTE)], width=2.2),
-                opacity=0.65,
+                line=dict(color=PALETTE[idx % len(PALETTE)], width=2),
+                opacity=0.7,
             )
         )
     fig.update_layout(
         title="Side-by-Side Value Profile (Normalized 0–100)",
-        polar=dict(radialaxis=dict(visible=True, range=[0, 100])),
+        polar=dict(
+            bgcolor="rgba(0,0,0,0)",
+            radialaxis=dict(visible=True, range=[0, 100], gridcolor=GRID_COLOR, linecolor=GRID_COLOR, tickfont=dict(color=MUTED_TEXT, size=11)),
+            angularaxis=dict(gridcolor=GRID_COLOR, linecolor=AXIS_COLOR, tickfont=dict(color=INK, size=12)),
+        ),
         hovermode="closest",
         margin=dict(l=48, r=48, t=64, b=84),
-        legend=dict(orientation="h", yanchor="top", y=-0.16, xanchor="center", x=0.5),
+        legend=dict(orientation="h", yanchor="top", y=-0.16, xanchor="left", x=0.0),
     )
     return style_figure(fig, height=420)
 
@@ -293,10 +314,10 @@ def chart_sentiment_distribution(pos: float, neu: float, neg: float) -> go.Figur
                 labels=["Positive", "Neutral", "Negative"],
                 values=[pos, neu, neg],
                 hole=0.55,
-                marker=dict(colors=[POSITIVE_GREEN, AMBER_GOLD, NEGATIVE_RED]),
+                marker=dict(colors=[POSITIVE_GREEN, NEUTRAL_GREY, NEGATIVE_RED], line=dict(color="#F4F6F5", width=2)),
                 textposition="inside",
                 textinfo="percent",
-                insidetextfont=dict(color="#FFFFFF", size=12),
+                insidetextfont=dict(color="#FFFFFF", size=12, family=FONT_FAMILY),
             )
         ]
     )
@@ -304,7 +325,7 @@ def chart_sentiment_distribution(pos: float, neu: float, neg: float) -> go.Figur
         title="Sentiment Breakdown",
         hovermode="closest",
         margin=dict(l=20, r=20, t=56, b=64),
-        legend=dict(orientation="h", yanchor="top", y=-0.08, xanchor="center", x=0.5),
+        legend=dict(orientation="h", yanchor="top", y=-0.08, xanchor="left", x=0.0),
     )
     return style_figure(fig, height=360)
 
@@ -319,7 +340,7 @@ def chart_sentiment_trend(monthly_df: pd.DataFrame) -> go.Figure:
         title="Traveler Sentiment Trend Over Time (0–100 Scale)",
         labels={"year_month": "Month", "sentiment_score_100": "Sentiment Index"},
     )
-    fig.update_traces(line=dict(color=TEAL_PRIMARY, width=2.5))
+    fig.update_traces(line=dict(color=TEAL_PRIMARY, width=2), marker=dict(size=7))
     fig.update_yaxes(range=[0, 100])
     return style_figure(fig, height=340)
 
@@ -343,7 +364,7 @@ def chart_topic_frequencies(topic_df: pd.DataFrame) -> go.Figure:
             x=df["Mentions"] - df["Positive"] - df["Negative"],
             name="Neutral Mentions",
             orientation="h",
-            marker_color=AMBER_GOLD,
+            marker_color=NEUTRAL_GREY,
         )
     )
     fig.add_trace(
@@ -381,7 +402,7 @@ def chart_demand_forecast(
             x=pd.concat([forecast_df["month"], forecast_df["month"][::-1]]),
             y=pd.concat([forecast_df["upper_95"], forecast_df["lower_95"][::-1]]),
             fill="toself",
-            fillcolor="rgba(255, 107, 53, 0.16)",
+            fillcolor="rgba(191, 122, 14, 0.16)",
             line=dict(color="rgba(255,255,255,0)"),
             name="95% Confidence Interval",
             hoverinfo="skip",
@@ -394,7 +415,7 @@ def chart_demand_forecast(
             y=history_df["actual"],
             name="Historical Actual",
             mode="lines",
-            line=dict(color=TEAL_PRIMARY, width=2.4),
+            line=dict(color=TEAL_PRIMARY, width=2),
         )
     )
 
@@ -404,7 +425,7 @@ def chart_demand_forecast(
             y=backtest_df["predicted"],
             name="Backtest Prediction",
             mode="lines",
-            line=dict(color="#2563EB", width=2.0, dash="dot"),
+            line=dict(color=BLUE, width=2, dash="dot"),
         )
     )
 
@@ -414,7 +435,7 @@ def chart_demand_forecast(
             y=forecast_df["forecast"],
             name="Forecast",
             mode="lines+markers",
-            line=dict(color=SUNSET_ORANGE, width=2.6),
+            line=dict(color=BRASS, width=2),
         )
     )
 
@@ -432,9 +453,9 @@ def chart_revenue_sensitivity(sensitivity_df: pd.DataFrame, currency: str) -> go
     df["Revenue"] = df["Estimated Revenue (INR)"].apply(lambda v: convert_currency(v, currency))
     sym = currency_symbol(currency)
     color_map = {
-        "Optimistic": POSITIVE_GREEN,
+        "Optimistic": GREEN,
         "Base": TEAL_PRIMARY,
-        "Pessimistic": SUNSET_ORANGE,
+        "Pessimistic": BRASS,
     }
     fig = px.line(
         df,

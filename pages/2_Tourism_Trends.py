@@ -10,14 +10,13 @@ from src.charts import (
     chart_seasonal_heatmap,
     chart_yoy_growth,
 )
-from src.ui import render_footer, render_hero, render_kpi_card, setup_page
+from src.ui import render_footer, render_kpi_strip, render_page_header, setup_page
 
-data, ctx = setup_page("Tourism Trends", page_icon="📈")
+data, ctx = setup_page("Tourism Trends")
 
-render_hero(
-    title="Tourism Trends & Seasonality",
-    subtitle="Analyze monthly arrivals, year-over-year growth, peak/off-peak windows, and multi-destination demand.",
-    badge="Page 2 • Historical Visitor Analytics",
+render_page_header(
+    title="Tourism trends and seasonality",
+    subtitle="Monthly arrivals, year-over-year growth, peak and off-peak windows, and multi-destination comparison.",
 )
 
 visitors_df = data.visitors
@@ -29,14 +28,14 @@ max_year = int(visitors_df["year"].max())
 f1, f2, f3 = st.columns([1.4, 1.1, 1.0])
 with f1:
     compare_dests = st.multiselect(
-        "Destinations to Compare",
+        "Destinations to compare",
         options=all_dests,
         default=[ctx["destination"]] + [d for d in all_dests if d != ctx["destination"]][:2],
         help="Your sidebar destination is preselected along with comparison peers.",
     )
 with f2:
     year_range = st.slider(
-        "Year Range",
+        "Year range",
         min_value=min_year,
         max_value=max_year,
         value=(min_year, max_year),
@@ -44,7 +43,7 @@ with f2:
     )
 with f3:
     visitor_type = st.radio(
-        "Visitor Segment",
+        "Visitor segment",
         options=["Total", "Domestic", "International"],
         horizontal=True,
         help="Switch between combined, domestic, and international arrivals.",
@@ -90,14 +89,13 @@ shoulder_months = [month_names[m] for m in season_sub[season_sub["season_type"] 
 offpeak_months = [month_names[m] for m in season_sub[season_sub["season_type"] == "Off-Peak"]["month_num"]]
 
 st.success(
-    f"**Best Time to Visit {focus_dest}:** "
+    f"**Best time to visit {focus_dest}:** "
     f"Peak season runs **{', '.join(peak_months) or 'N/A'}** (highest demand & vibrant atmosphere). "
     f"For balanced weather and lower hotel rates, target Shoulder months (**{', '.join(shoulder_months) or 'N/A'}**). "
     f"Budget travelers can save most during Off-Peak (**{', '.join(offpeak_months) or 'N/A'}**)."
 )
 
 # Summary KPIs for focus destination
-c1, c2, c3, c4 = st.columns(4)
 avg_monthly = int(focus_df[v_col].mean())
 peak_row = focus_df.loc[focus_df[v_col].idxmax()]
 latest_yr = focus_df[focus_df["year"] == focus_df["year"].max()][v_col].sum()
@@ -105,19 +103,23 @@ prev_yr_df = focus_df[focus_df["year"] == focus_df["year"].max() - 1]
 prev_yr = prev_yr_df[v_col].sum() if not prev_yr_df.empty else 0
 yoy_latest = ((latest_yr - prev_yr) / prev_yr * 100.0) if prev_yr > 0 else 0.0
 
-with c1:
-    render_kpi_card("Focus Destination", focus_dest, f"Segment: {visitor_type}")
-with c2:
-    render_kpi_card("Avg Monthly Visitors", f"{avg_monthly:,}", f"{year_range[0]}–{year_range[1]}")
-with c3:
-    render_kpi_card("All-Time Peak Month", f"{peak_row['month']:%b %Y}", f"{int(peak_row[v_col]):,} visitors", accent=True)
-with c4:
-    render_kpi_card("Latest YoY Change", f"{yoy_latest:+.1f}%", f"Full year {focus_df['year'].max()}")
+render_kpi_strip(
+    [
+        {"label": "Focus destination", "value": focus_dest, "sub": f"Segment: {visitor_type}"},
+        {"label": "Average monthly visitors", "value": f"{avg_monthly:,}", "sub": f"{year_range[0]}–{year_range[1]}"},
+        {
+            "label": "Peak month in range",
+            "value": f"{peak_row['month']:%b %Y}",
+            "sub": f"{int(peak_row[v_col]):,} visitors",
+            "featured": True,
+        },
+        {"label": "Latest year-over-year change", "value": f"{yoy_latest:+.1f}%", "sub": f"Full year {focus_df['year'].max()}"},
+    ]
+)
 
-st.markdown("<div style='height: 0.8rem;'></div>", unsafe_allow_html=True)
 
 tab_trend, tab_season, tab_table = st.tabs(
-    ["📈 Multi-Destination Trends", "🗓️ Seasonality & Heatmap", "📋 Monthly Season Table"]
+    ["Multi-destination trends", "Seasonality and heatmap", "Monthly season table"]
 )
 
 with tab_trend:
@@ -128,7 +130,8 @@ with tab_trend:
             title=f"Monthly {visitor_type} Visitors ({year_range[0]}–{year_range[1]})",
         ),
         use_container_width=True,
-    )
+    theme=None,
+)
 
     annual = (
         focus_df.groupby("year", as_index=False)[v_col]
@@ -137,7 +140,7 @@ with tab_trend:
     )
     annual["yoy_pct"] = annual[v_col].pct_change() * 100.0
     if len(annual) >= 2:
-        st.plotly_chart(chart_yoy_growth(annual.dropna(subset=["yoy_pct"]), focus_dest), use_container_width=True)
+        st.plotly_chart(chart_yoy_growth(annual.dropna(subset=["yoy_pct"]), focus_dest), use_container_width=True, theme=None)
     else:
         st.info("Select a range of at least 2 years to compute Year-over-Year growth.")
 
@@ -147,7 +150,8 @@ with tab_season:
         st.plotly_chart(
             chart_seasonal_heatmap(focus_df, focus_dest, v_col),
             use_container_width=True,
-        )
+    theme=None,
+)
     with col_cls:
         st.subheader(f"{focus_dest} Season Classification")
         season_display = season_sub[["month_num", "seasonal_index", "season_type"]].copy()

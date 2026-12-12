@@ -1,9 +1,26 @@
 [theme]
-primaryColor = "#0D7377"
-backgroundColor = "#F8FAFC"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#1E293B"
+base = "light"
+primaryColor = "#0A6B7F"
+backgroundColor = "#F4F6F5"
+secondaryBackgroundColor = "#E8EDEC"
+textColor = "#14262B"
+linkColor = "#0A6B7F"
+borderColor = "#D6DEDD"
 font = "sans serif"
+baseRadius = "small"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#0F2227"
+secondaryBackgroundColor = "#183039"
+textColor = "#E6EEEE"
+primaryColor = "#6FC3D1"
+linkColor = "#6FC3D1"
+borderColor = "#2A444C"
+
+[client]
+showSidebarNavigation = false
+toolbarMode = "minimal"
 
 [server]
 headless = true

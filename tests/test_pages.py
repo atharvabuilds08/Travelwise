@@ -35,7 +35,7 @@ def test_sidebar_currency_and_destination_flow():
     assert at.session_state["tw_currency"] == "USD"
 
     # Switch to Budget Planner page and confirm state persists
-    at.switch_page("pages/3_💰_Trip_Budget_Planner.py").run()
+    at.switch_page("pages/3_Trip_Budget_Planner.py").run()
     assert not at.exception
     assert at.session_state["tw_destination"] == "Dubai"
     assert at.session_state["tw_currency"] == "USD"
@@ -43,7 +43,7 @@ def test_sidebar_currency_and_destination_flow():
 
 def test_empty_filter_safety_hotel_page():
     """Verify empty filter combinations on Hotel Value Analyzer never crash."""
-    at = AppTest.from_file(str(ROOT / "pages/4_🏨_Hotel_Value_Analyzer.py"), default_timeout=30)
+    at = AppTest.from_file(str(ROOT / "pages/4_Hotel_Value_Analyzer.py"), default_timeout=30)
     at.run()
     assert not at.exception
 
@@ -56,7 +56,7 @@ def test_empty_filter_safety_hotel_page():
 
 def test_empty_filter_safety_trends_page():
     """Verify deselecting all destinations on Tourism Trends never crashes."""
-    at = AppTest.from_file(str(ROOT / "pages/2_📈_Tourism_Trends.py"), default_timeout=30)
+    at = AppTest.from_file(str(ROOT / "pages/2_Tourism_Trends.py"), default_timeout=30)
     at.run()
     assert not at.exception
 
@@ -66,14 +66,14 @@ def test_empty_filter_safety_trends_page():
 
 def test_sentiment_single_hotel_and_forecast_variants():
     """Verify Page 5 Single Hotel scope and Page 6 Regression + Total Visitors mode."""
-    at5 = AppTest.from_file(str(ROOT / "pages/5_💬_Review_Sentiment.py"), default_timeout=30)
+    at5 = AppTest.from_file(str(ROOT / "pages/5_Review_Sentiment.py"), default_timeout=30)
     at5.run()
     assert not at5.exception
     at5.main.radio[0].set_value("Single Hotel").run()
     assert not at5.exception
 
     at6 = AppTest.from_file(
-        str(ROOT / "pages/6_🔮_Demand_and_Revenue_Scenarios.py"), default_timeout=30
+        str(ROOT / "pages/6_Demand_and_Revenue_Scenarios.py"), default_timeout=30
     )
     at6.run()
     assert not at6.exception
